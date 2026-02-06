@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>재민의 지식 네트워크</title>
+    <title>나의 지식 네트워크</title>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
     <style>
         * {
@@ -177,7 +177,7 @@
 </head>
 <body>
     <div class="container">
-        <h1>🧠 재민의 지식 네트워크</h1>
+        <h1>🧠 나의 지식 네트워크</h1>
         <p class="subtitle">노드를 드래그하고, 클릭해서 상세 정보를 확인하세요</p>
         
         <div class="controls">
@@ -218,10 +218,10 @@
 
     <script>
         const nodes = [
-            { id: '재민', group: 1, size: 40, description: 'Product Manager, 기업가, 콘텐츠 크리에이터' },
+            { id: 'Me', group: 1, size: 40, description: 'Product Manager, 기업가, 콘텐츠 크리에이터' },
             { id: 'Pickleit', group: 2, size: 35, description: '음식물 쓰레기 감소 플랫폼. 2025년 1월 런칭 목표. 80% 지분 보유' },
             { id: 'PM 경력', group: 2, size: 30, description: '디자이너→PM 전환. 8년 경력. 모빌리티, O2O, 헬스케어, genAI 도메인' },
-            { id: '지원', group: 2, size: 25, description: '공동창업자. 전 Toss 데이터 애널리스트. 15년 지기' },
+            { id: 'Co-founder J', group: 2, size: 25, description: '공동창업자. 전 Toss 데이터 애널리스트. 15년 지기' },
             { id: 'Danny', group: 2, size: 25, description: '공동창업자. 풀스택 개발자' },
             { id: '레스토랑 파트너십', group: 2, size: 22, description: '100개 파운딩 파트너 모집 중. 7.9% 수수료율 전략' },
             { id: 'Lucky Meal', group: 2, size: 20, description: '주요 경쟁사. 9.8% 수수료율' },
@@ -244,12 +244,12 @@
         ];
 
         const links = [
-            { source: '재민', target: 'Pickleit', strength: 3 },
-            { source: '재민', target: 'PM 경력', strength: 3 },
-            { source: '재민', target: '숭아채널', strength: 3 },
-            { source: '재민', target: '손바느질', strength: 2 },
-            { source: '재민', target: '스노보드', strength: 2 },
-            { source: 'Pickleit', target: '지원', strength: 3 },
+            { source: 'Me', target: 'Pickleit', strength: 3 },
+            { source: 'Me', target: 'PM 경력', strength: 3 },
+            { source: 'Me', target: '숭아채널', strength: 3 },
+            { source: 'Me', target: '손바느질', strength: 2 },
+            { source: 'Me', target: '스노보드', strength: 2 },
+            { source: 'Pickleit', target: 'Co-founder J', strength: 3 },
             { source: 'Pickleit', target: 'Danny', strength: 3 },
             { source: 'Pickleit', target: '레스토랑 파트너십', strength: 3 },
             { source: 'Pickleit', target: 'Lucky Meal', strength: 2 },
@@ -265,7 +265,7 @@
             { source: '숭아채널', target: 'PM 포트폴리오', strength: 2 },
             { source: '숭아채널', target: '콘텐츠 제작', strength: 2 },
             { source: '진정성', target: '관계 중심 사고', strength: 2 },
-            { source: '관계 중심 사고', target: '지원', strength: 2 },
+            { source: '관계 중심 사고', target: 'Co-founder J', strength: 2 },
             { source: '손바느질', target: '창작 활동', strength: 2 },
             { source: '스노보드', target: '콘텐츠 제작', strength: 1 },
             { source: 'UX/UI 디자인', target: '콘텐츠 제작', strength: 2 },
