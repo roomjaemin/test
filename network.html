@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>재민의 지식 네트워크</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            color: #fff;
+            overflow-x: hidden;
+        }
+        
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        h1 {
+            text-align: center;
+            font-size: 3em;
+            margin: 20px 0 10px;
+            background: linear-gradient(45deg, #00d4ff, #7b2ff7);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .subtitle {
+            text-align: center;
+            color: #aaa;
+            margin-bottom: 30px;
+            font-size: 1.2em;
+        }
+        
+        #graph {
+            width: 100%;
+            height: 800px;
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 20px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .node {
+            cursor: grab;
+            transition: all 0.3s ease;
+        }
+        
+        .node:active {
+            cursor: grabbing;
+        }
+        
+        .node:hover circle {
+            filter: brightness(1.4);
+            stroke-width: 3px;
+        }
+        
+        .node circle {
+            stroke: #fff;
+            stroke-width: 2.5px;
+            transition: all 0.3s ease;
+        }
+        
+        .node text {
+            font-size: 13px;
+            font-weight: 600;
+            pointer-events: none;
+            text-shadow: 0 0 6px rgba(0, 0, 0, 0.9), 0 0 12px rgba(0, 0, 0, 0.7);
+            fill: #fff;
+        }
+        
+        .link {
+            stroke-opacity: 0.4;
+            transition: all 0.3s ease;
+        }
+        
+        .link.highlighted {
+            stroke-opacity: 0.9;
+            stroke-width: 4px !important;
+        }
+        
+        .legend {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 25px;
+            margin-top: 25px;
+            padding: 25px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 15px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 15px;
+        }
+        
+        .legend-circle {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            border: 2.5px solid #fff;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+        }
+        
+        .info-panel {
+            position: fixed;
+            top: 50%;
+            right: 30px;
+            transform: translateY(-50%);
+            background: linear-gradient(135deg, rgba(30, 30, 50, 0.98), rgba(50, 30, 70, 0.98));
+            padding: 25px;
+            border-radius: 15px;
+            max-width: 350px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.6);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.4s ease;
+            z-index: 1000;
+        }
+        
+        .info-panel.active {
+            opacity: 1;
+            pointer-events: all;
+        }
+        
+        .info-title {
+            font-size: 1.5em;
+            font-weight: bold;
+            margin-bottom: 12px;
+            color: #00d4ff;
+        }
+        
+        .info-content {
+            font-size: 1em;
+            line-height: 1.7;
+            color: #ddd;
+        }
+        
+        .controls {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        
+        .controls button {
+            background: rgba(0, 212, 255, 0.2);
+            border: 2px solid #00d4ff;
+            color: #00d4ff;
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin: 0 5px;
+        }
+        
+        .controls button:hover {
+            background: rgba(0, 212, 255, 0.4);
+            transform: translateY(-2px);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🧠 재민의 지식 네트워크</h1>
+        <p class="subtitle">노드를 드래그하고, 클릭해서 상세 정보를 확인하세요</p>
+        
+        <div class="controls">
+            <button onclick="resetPositions()">🔄 위치 초기화</button>
+            <button onclick="centerView()">🎯 중앙 정렬</button>
+        </div>
+        
+        <svg id="graph"></svg>
+        
+        <div class="legend">
+            <div class="legend-item">
+                <div class="legend-circle" style="background: #ff6b6b;"></div>
+                <span>핵심 정체성</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-circle" style="background: #4ecdc4;"></div>
+                <span>비즈니스/커리어</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-circle" style="background: #ffe66d;"></div>
+                <span>콘텐츠/사고</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-circle" style="background: #a8e6cf;"></div>
+                <span>취미/라이프</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-circle" style="background: #c7b3ff;"></div>
+                <span>스킬/전문성</span>
+            </div>
+        </div>
+    </div>
+    
+    <div class="info-panel" id="infoPanel">
+        <div class="info-title" id="infoTitle"></div>
+        <div class="info-content" id="infoContent"></div>
+    </div>
+
+    <script>
+        const nodes = [
+            { id: '재민', group: 1, size: 40, description: 'Product Manager, 기업가, 콘텐츠 크리에이터' },
+            { id: 'Pickleit', group: 2, size: 35, description: '음식물 쓰레기 감소 플랫폼. 2025년 1월 런칭 목표. 80% 지분 보유' },
+            { id: 'PM 경력', group: 2, size: 30, description: '디자이너→PM 전환. 8년 경력. 모빌리티, O2O, 헬스케어, genAI 도메인' },
+            { id: '지원', group: 2, size: 25, description: '공동창업자. 전 Toss 데이터 애널리스트. 15년 지기' },
+            { id: 'Danny', group: 2, size: 25, description: '공동창업자. 풀스택 개발자' },
+            { id: '레스토랑 파트너십', group: 2, size: 22, description: '100개 파운딩 파트너 모집 중. 7.9% 수수료율 전략' },
+            { id: 'Lucky Meal', group: 2, size: 20, description: '주요 경쟁사. 9.8% 수수료율' },
+            { id: 'Bread Morning', group: 2, size: 18, description: '잠재 협력 파트너' },
+            { id: '숭아채널', group: 3, size: 28, description: 'PM 커리어 조언 채널. 300+ 팔로워. 주니어 PM, 디자이너 타겟' },
+            { id: '커리어 전환', group: 3, size: 24, description: '디자이너→PM 전환 경험 공유. 연봉 2배 성장 스토리' },
+            { id: '진정성', group: 3, size: 22, description: '이론과 실무 괴리 비판. 솔직한 현업 인사이트 중시' },
+            { id: '관계 중심 사고', group: 3, size: 20, description: '"최고의 복지는 동료다". 진정성 있는 관계 지향' },
+            { id: 'PM 포트폴리오', group: 3, size: 18, description: 'PM 채용 관행과 실행력 강조' },
+            { id: '손바느질', group: 4, size: 26, description: '퀼팅, 핸드스티칭. 디지털 업무와 대비되는 아날로그 취미. 자기연민 실천' },
+            { id: '스노보드', group: 4, size: 26, description: '7년 경력. 한국어 스노보드 유튜브 채널 운영' },
+            { id: '빵집 순례', group: 4, size: 18, description: '베이커리 탐방 투어 사업 아이디어' },
+            { id: '창작 활동', group: 4, size: 20, description: '워크샵 브랜드 개발 탐색. 작품 전시' },
+            { id: 'UX/UI 디자인', group: 5, size: 25, description: 'PM 이전 디자이너 배경. 시각적 커뮤니케이션 강점' },
+            { id: '유닛 이코노믹스', group: 5, size: 22, description: 'Pickleit 비즈니스 모델 분석 및 최적화' },
+            { id: '이해관계자 관리', group: 5, size: 20, description: '디자이너 관계 관리, 추상적 피드백 처리' },
+            { id: '콘텐츠 제작', group: 5, size: 20, description: '소셜미디어 스레드, 마케팅 자료, 랜딩페이지' },
+            { id: '멘토링', group: 5, size: 18, description: '주니어 전문가 멘토링. 부트캠프 강의 경험' },
+            { id: '법률 문서', group: 5, size: 16, description: '레스토랑 온보딩 계약서 작성' },
+        ];
+
+        const links = [
+            { source: '재민', target: 'Pickleit', strength: 3 },
+            { source: '재민', target: 'PM 경력', strength: 3 },
+            { source: '재민', target: '숭아채널', strength: 3 },
+            { source: '재민', target: '손바느질', strength: 2 },
+            { source: '재민', target: '스노보드', strength: 2 },
+            { source: 'Pickleit', target: '지원', strength: 3 },
+            { source: 'Pickleit', target: 'Danny', strength: 3 },
+            { source: 'Pickleit', target: '레스토랑 파트너십', strength: 3 },
+            { source: 'Pickleit', target: 'Lucky Meal', strength: 2 },
+            { source: 'Pickleit', target: 'Bread Morning', strength: 1 },
+            { source: 'Pickleit', target: '유닛 이코노믹스', strength: 2 },
+            { source: 'Pickleit', target: '법률 문서', strength: 2 },
+            { source: 'PM 경력', target: '커리어 전환', strength: 3 },
+            { source: 'PM 경력', target: 'UX/UI 디자인', strength: 3 },
+            { source: 'PM 경력', target: '이해관계자 관리', strength: 2 },
+            { source: 'PM 경력', target: '멘토링', strength: 2 },
+            { source: '숭아채널', target: '커리어 전환', strength: 3 },
+            { source: '숭아채널', target: '진정성', strength: 3 },
+            { source: '숭아채널', target: 'PM 포트폴리오', strength: 2 },
+            { source: '숭아채널', target: '콘텐츠 제작', strength: 2 },
+            { source: '진정성', target: '관계 중심 사고', strength: 2 },
+            { source: '관계 중심 사고', target: '지원', strength: 2 },
+            { source: '손바느질', target: '창작 활동', strength: 2 },
+            { source: '스노보드', target: '콘텐츠 제작', strength: 1 },
+            { source: 'UX/UI 디자인', target: '콘텐츠 제작', strength: 2 },
+            { source: 'UX/UI 디자인', target: '이해관계자 관리', strength: 2 },
+            { source: '커리어 전환', target: 'PM 포트폴리오', strength: 2 },
+        ];
+
+        const width = document.getElementById('graph').clientWidth;
+        const height = 800;
+
+        const svg = d3.select('#graph')
+            .attr('width', width)
+            .attr('height', height);
+
+        const colorScale = d3.scaleOrdinal()
+            .domain([1, 2, 3, 4, 5])
+            .range(['#ff6b6b', '#4ecdc4', '#ffe66d', '#a8e6cf', '#c7b3ff']);
+
+        let simulation = d3.forceSimulation(nodes)
+            .force('link', d3.forceLink(links).id(d => d.id).distance(d => 150 / d.strength))
+            .force('charge', d3.forceManyBody().strength(-1000))
+            .force('center', d3.forceCenter(width / 2, height / 2))
+            .force('collision', d3.forceCollide().radius(d => d.size + 15));
+
+        let link = svg.append('g')
+            .selectAll('line')
+            .data(links)
+            .join('line')
+            .attr('class', 'link')
+            .attr('stroke', '#888')
+            .attr('stroke-width', d => d.strength * 2);
+
+        let node = svg.append('g')
+            .selectAll('g')
+            .data(nodes)
+            .join('g')
+            .attr('class', 'node')
+            .call(d3.drag()
+                .on('start', dragstarted)
+                .on('drag', dragged)
+                .on('end', dragended))
+            .on('click', showInfo)
+            .on('mouseenter', highlightConnections)
+            .on('mouseleave', unhighlightConnections);
+
+        node.append('circle')
+            .attr('r', d => d.size)
+            .attr('fill', d => colorScale(d.group));
+
+        node.append('text')
+            .attr('dy', d => d.size + 20)
+            .attr('text-anchor', 'middle')
+            .text(d => d.id);
+
+        simulation.on('tick', () => {
+            link
+                .attr('x1', d => d.source.x)
+                .attr('y1', d => d.source.y)
+                .attr('x2', d => d.target.x)
+                .attr('y2', d => d.target.y);
+
+            node.attr('transform', d => `translate(${d.x},${d.y})`);
+        });
+
+        function dragstarted(event) {
+            if (!event.active) simulation.alphaTarget(0.3).restart();
+            event.subject.fx = event.subject.x;
+            event.subject.fy = event.subject.y;
+        }
+
+        function dragged(event) {
+            event.subject.fx = event.x;
+            event.subject.fy = event.y;
+        }
+
+        function dragended(event) {
+            if (!event.active) simulation.alphaTarget(0);
+            event.subject.fx = null;
+            event.subject.fy = null;
+        }
+
+        function showInfo(event, d) {
+            const panel = document.getElementById('infoPanel');
+            const title = document.getElementById('infoTitle');
+            const content = document.getElementById('infoContent');
+            
+            title.textContent = d.id;
+            content.textContent = d.description;
+            panel.classList.add('active');
+            
+            setTimeout(() => {
+                panel.classList.remove('active');
+            }, 8000);
+        }
+
+        function highlightConnections(event, d) {
+            link.classed('highlighted', l => l.source === d || l.target === d);
+        }
+
+        function unhighlightConnections() {
+            link.classed('highlighted', false);
+        }
+
+        function resetPositions() {
+            nodes.forEach(d => {
+                d.fx = null;
+                d.fy = null;
+            });
+            simulation.alpha(1).restart();
+        }
+
+        function centerView() {
+            simulation.force('center', d3.forceCenter(width / 2, height / 2));
+            simulation.alpha(0.5).restart();
+        }
+    </script>
+</body>
+</html>
